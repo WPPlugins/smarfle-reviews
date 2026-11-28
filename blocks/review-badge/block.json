@@ -1,0 +1,18 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "smarfle/review-badge",
+	"version": "1.0.0",
+	"title": "Smarfle review badge",
+	"category": "widgets",
+	"icon": "awards",
+	"description": "Your Google rating and number of reviews, linking to your Google listing.",
+	"keywords": [ "rating", "reviews", "google", "badge", "smarfle" ],
+	"textdomain": "smarfle-reviews",
+	"attributes": {
+		"office": { "type": "string", "default": "" }
+	},
+	"supports": { "html": false },
+	"editorScript": "smarfle-reviews-editor",
+	"editorStyle": "smarfle-reviews"
+}

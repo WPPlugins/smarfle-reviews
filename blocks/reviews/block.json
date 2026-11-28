@@ -1,0 +1,26 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "smarfle/reviews",
+	"version": "1.0.0",
+	"title": "Smarfle reviews",
+	"category": "widgets",
+	"icon": "star-filled",
+	"description": "Your Google reviews from Smarfle, matched to the page: service pages lead with reviews of that service.",
+	"keywords": [ "reviews", "google", "testimonials", "smarfle" ],
+	"textdomain": "smarfle-reviews",
+	"attributes": {
+		"layout": { "type": "string", "default": "grid", "enum": [ "grid", "carousel", "list" ] },
+		"count": { "type": "number", "default": 6 },
+		"service": { "type": "string", "default": "" },
+		"office": { "type": "string", "default": "" },
+		"minStars": { "type": "number", "default": 4 },
+		"heading": { "type": "string", "default": "" },
+		"showPhotos": { "type": "boolean", "default": true },
+		"showWrite": { "type": "boolean", "default": true },
+		"showReplies": { "type": "boolean", "default": false }
+	},
+	"supports": { "html": false, "align": [ "wide", "full" ] },
+	"editorScript": "smarfle-reviews-editor",
+	"editorStyle": "smarfle-reviews"
+}
