@@ -2,7 +2,9 @@
 /**
  * Fallbacks: when Smarfle cannot take a visitor's inquiry (not connected, inactive account, a limit, or Smarfle
  * briefly unreachable), it goes to the owner's email, so nothing is lost. When the reason was temporary, a small local
- * copy is sent to Smarfle later (at most 25 kept, for 7 days).
+ * copy is sent to Smarfle later (at most 25 kept, for 7 days), and only to the connection it was taken for: each copy
+ * carries a fingerprint of that connection's site key, a retry drops copies for any other connection, and
+ * disconnecting deletes the queue (a copy can never reach a different Smarfle account).
  *
  * @package Smarfle
  */
@@ -93,17 +95,41 @@ final class Smarfle_Fallback {
 	 * @param array  $payload JSON body.
 	 */
 	public static function queue( $path, $payload ) {
+		$account = self::account();
+		if ( '' === $account ) {
+			return;
+		}
 		$queue   = self::items();
 		$queue[] = array(
 			'path'    => $path,
 			'payload' => $payload,
 			'at'      => time(),
+			'account' => $account,
 		);
 		$queue   = array_slice( $queue, -self::MAX_QUEUE );
 		update_option( self::QUEUE_OPTION, $queue, false );
 		if ( ! wp_next_scheduled( self::CRON_RETRY ) ) {
 			wp_schedule_single_event( time() + HOUR_IN_SECONDS, self::CRON_RETRY );
 		}
+	}
+
+	/**
+	 * A fingerprint of the current connection (never the key itself): copies are only ever sent to the connection
+	 * that took them. '' when not connected.
+	 *
+	 * @return string
+	 */
+	public static function account() {
+		$key = Smarfle_Core::instance()->site_key();
+		return '' === $key ? '' : substr( hash( 'sha256', 'smarfle-queue|' . $key ), 0, 32 );
+	}
+
+	/**
+	 * Deletes every saved copy and the scheduled retry (the owner disconnected or Smarfle refused the key).
+	 */
+	public static function clear() {
+		delete_option( self::QUEUE_OPTION );
+		wp_clear_scheduled_hook( self::CRON_RETRY );
 	}
 
 	/**
@@ -120,12 +146,14 @@ final class Smarfle_Fallback {
 	 * Sends saved copies (hourly while any are left; 5 at a time; dropped after 7 days or a permanent refusal).
 	 */
 	public static function retry() {
-		$core  = Smarfle_Core::instance();
+		$core    = Smarfle_Core::instance();
+		$account = self::account();
+		// Copies taken for another connection (or before copies carried one) are dropped, never sent.
 		$queue = array_values(
 			array_filter(
 				self::items(),
-				function ( $item ) {
-					return isset( $item['at'] ) && (int) $item['at'] > time() - WEEK_IN_SECONDS;
+				function ( $item ) use ( $account ) {
+					return '' !== $account && isset( $item['at'], $item['account'] ) && (int) $item['at'] > time() - WEEK_IN_SECONDS && hash_equals( (string) $item['account'], $account );
 				}
 			)
 		);

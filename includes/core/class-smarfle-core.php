@@ -367,6 +367,8 @@ final class Smarfle_Core {
 			false
 		);
 		wp_clear_scheduled_hook( self::CRON_WEEKLY );
+		// Visitors' details waiting to be resent belong to the old connection only.
+		Smarfle_Fallback::clear();
 		/**
 		 * The connection is gone: plugins drop what they kept from Smarfle.
 		 */
